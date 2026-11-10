@@ -20,6 +20,8 @@ namespace MOSUtilityMod.Net
         private const ushort ReplacedCloseCode = 4001;
         private const int PreviousShutdownTimeoutMs = 6000;
         private const int ReplacedRetryDelayMs = 5000;
+        // Client pings too (matches server PING_MS) so a silently dead connection is detected instead of waiting forever.
+        private const int PingIntervalMs = 25000;
 
         private readonly IReadOnlyList<string> _urls;
         private readonly string _matchId;
@@ -165,7 +167,18 @@ namespace MOSUtilityMod.Net
                 }
 
                 Plugin.Log.Info($"Match socket connected: {url}");
-                WaitHandle.WaitAny(new[] { closed.WaitHandle, token.WaitHandle });
+                var handles = new[] { closed.WaitHandle, token.WaitHandle };
+                while (WaitHandle.WaitAny(handles, PingIntervalMs) == WaitHandle.WaitTimeout)
+                {
+                    // Blocks up to socket.WaitTime for the pong. On failure the finally closes the socket and the
+                    // run loop reconnects (WasOpen: same as a server close). closeCode is not read on this path.
+                    if (!socket.Ping() && !token.IsCancellationRequested && !closed.IsSet)
+                    {
+                        Plugin.Log.Info($"Match socket ping timed out ({url}); reconnecting.");
+                        return Outcome.WasOpen;
+                    }
+                }
+
                 if (closeCode == ReplacedCloseCode)
                 {
                     return Outcome.Replaced;
