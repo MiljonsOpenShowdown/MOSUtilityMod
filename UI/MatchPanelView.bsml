@@ -1,0 +1,85 @@
+<bg xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="https://monkeymanboy.github.io/BSML-Docs/BSMLSchema.xsd">
+  <!--
+    Display only: no buttons, lists, toggles, sliders or clickable images. Raycasters are also disabled in code.
+    Sized for the game's right menu screen: the panel column is 108 units wide (one column) or 212 (two columns of the same 102-unit card, 10+ maps);
+    MatchPanelView.FitTo sets that width and scales the column down to fit the right screen's area.
+  -->
+  <!-- Border wrappers have no bg/pad: LayoutGroup padding is int-only (Parse.Int / Parse.RectOffset), so the 0.3-unit
+       outline is a rounded ImageView added behind the inner panel in MatchPanelView.AddBorder after parse. -->
+  <vertical id="panel-border"
+            anchor-min-x="0.5" anchor-max-x="0.5" anchor-min-y="0.5" anchor-max-y="0.5" pivot-x="0.5" pivot-y="0.5"
+            horizontal-fit="Unconstrained" vertical-fit="PreferredSize"
+            child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+    <vertical id="panel" bg="round-rect-panel" pad="3" spacing="1.1"
+              child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+
+      <!-- Header -->
+      <horizontal child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+        <text id="eyebrow" text="MAP POOL" font-size="3.2" color="#fa9e1c" align="Left" rich-text="true" word-wrapping="false"/>
+        <text id="coordinator" text="" font-size="3.2" color="#8c8c8c" align="Right" rich-text="false" word-wrapping="false" overflow-mode="Ellipsis"/>
+      </horizontal>
+      <text id="title" text="" font-size="6.8" color="#f2f2f2" align="Left" rich-text="false" word-wrapping="false" overflow-mode="Ellipsis"/>
+      <horizontal id="players-line" child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+        <text id="players" text="" font-size="4.1" align="Left" rich-text="true" word-wrapping="false" overflow-mode="Ellipsis"/>
+        <text id="best-of" text="" font-size="3.5" color="#8c8c8c" align="Right" rich-text="false" word-wrapping="false"/>
+      </horizontal>
+
+      <!-- The one map card template (pooled). One column: <= 9 maps; the cards are moved into compact-grid for 10+. -->
+      <vertical id="default-list" spacing="1.1"
+                child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+        <macro.for-each items="default-rows">
+          <horizontal id="map-row" bg="round-rect-panel" pref-height="11.5" spacing="1.6" pad-right="1" child-align="MiddleLeft"
+                      child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
+            <image id="map-accent" pref-width="0.9" pref-height="11.5"/>
+            <image id="map-cover" pref-width="8.6" pref-height="8.6" preserve-aspect="true"/>
+            <vertical id="map-text" pref-width="30" spacing="0" child-align="MiddleLeft"
+                      child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+              <text id="map-title" text="" font-size="4.1" color="#f2f2f2" align="Left" rich-text="true" word-wrapping="false" overflow-mode="Ellipsis"/>
+              <text id="map-authors" text="" font-size="3" color="#9e9e9e" align="Left" rich-text="false" word-wrapping="false" overflow-mode="Ellipsis"/>
+            </vertical>
+            <vertical pref-width="16.2" spacing="0.5" child-align="MiddleRight"
+                      child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+              <text id="map-difficulty" text="" font-size="3" color="#bdbdbd" align="Right" rich-text="false" word-wrapping="false"/>
+              <horizontal id="map-chip" pref-height="4.6"
+                          child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="true">
+                <text id="map-chip-text" text="" font-size="3" color="#ff6730" align="Right" bold="true" rich-text="false" word-wrapping="false"/>
+              </horizontal>
+            </vertical>
+            <vertical pref-width="17" spacing="0.5" child-align="MiddleCenter"
+                      child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+              <horizontal id="map-badge" pref-height="4.6"
+                          child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="true">
+                <text id="map-badge-text" text="" font-size="2.9" align="Center" bold="true" rich-text="false" word-wrapping="false"/>
+              </horizontal>
+              <text id="map-by" text="" font-size="2.6" color="#a6a6a6" align="Center" rich-text="false" word-wrapping="false" overflow-mode="Ellipsis"/>
+            </vertical>
+          </horizontal>
+        </macro.for-each>
+      </vertical>
+
+      <!-- Two-column layout: >= 10 maps. Holds no template of its own: MatchPanelView moves the same map-row cards from
+           default-list into these two columns (left-to-right, top-to-bottom) and back. Both columns have the card width. -->
+      <horizontal id="compact-grid" spacing="2" child-align="UpperLeft"
+                  child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
+        <vertical id="compact-left" pref-width="102" spacing="1.1" child-align="UpperLeft"
+                  child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false"/>
+        <vertical id="compact-right" pref-width="102" spacing="1.1" child-align="UpperLeft"
+                  child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false"/>
+      </horizontal>
+
+      <!-- Empty state: match linked, no pool yet -->
+      <vertical id="empty-border"
+                child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+        <vertical id="empty" bg="round-rect-panel" pad-top="7" pad-bottom="7" pad-left="4" pad-right="4" spacing="1.6"
+                  child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+          <text id="empty-title" text="NO POOL SELECTED YET" font-size="6.2" color="#f2f2f2" align="Center" rich-text="true" word-wrapping="false"/>
+          <text text="Waiting for the coordinator to choose the map pool.&#10;Picks and bans will show up here live." font-size="3.8" color="#8c8c8c" align="Center" rich-text="false" word-wrapping="true"/>
+        </vertical>
+      </vertical>
+
+      <text id="overflow" text="" font-size="3" color="#555555" align="Center" rich-text="false"/>
+      <text id="footer" text="Read-only - updates live as the coordinator picks and bans" font-size="2.4" color="#555555" align="Center" rich-text="false"/>
+    </vertical>
+  </vertical>
+</bg>

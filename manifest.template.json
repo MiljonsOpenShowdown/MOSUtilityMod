@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/bsmg/BSIPA-MetadataFileSchema/master/Schema.json",
+  "id": "$PluginId$",
+  "name": "$PluginName$",
+  "author": "$Authors$",
+  "version": "$Version$",
+  "description": "$Description$",
+  "gameVersion": "$GameVersion$",
+  "dependsOn": {
+    "BSIPA": "$DepBSIPA$",
+    "BeatSaberMarkupLanguage": "$DepBSML$",
+    "SiraUtil": "$DepSiraUtil$",
+    "TournamentAssistant": "$DepTournamentAssistant$"
+  },
+  "loadAfter": [ "TournamentAssistant" ]
+}

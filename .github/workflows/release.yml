@@ -1,0 +1,92 @@
+name: Release
+
+# Bump <Version> in Directory.Build.props and push to main to cut a release (tag v<Version>).
+# Needs the repo secret BS_REFS_TOKEN: a token that can read MiljonsOpenShowdown/BeatSaberRefs.
+on:
+  push:
+    branches: [main]
+    paths: [Directory.Build.props]
+  workflow_dispatch:
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.info.outputs.version }}
+      release: ${{ steps.info.outputs.release }}
+      matrix: ${{ steps.info.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: info
+        shell: pwsh
+        run: |
+          [xml]$build = Get-Content Directory.Build.props -Raw
+          $version = ($build.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1).Trim()
+
+          # Enabled game versions = uncommented GameVersion conditions in versions.props
+          [xml]$vp = Get-Content versions.props -Raw
+          $versions = @($vp.Project.PropertyGroup.Condition | Where-Object { $_ -match "'\$\(GameVersion\)'\s*==\s*'([^']+)'" } | ForEach-Object { $Matches[1] })
+          $matrix = ConvertTo-Json -InputObject $versions -Compress
+
+          $exists = git ls-remote --tags origin "refs/tags/v$version"
+          $release = if ($exists) { 'false' } else { 'true' }
+          if ($release -eq 'false') { Write-Host "Tag v$version already exists - nothing to release." }
+
+          "version=$version", "release=$release", "matrix=$matrix" | Tee-Object -Append $env:GITHUB_OUTPUT
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    runs-on: windows-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        gameVersion: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Metadata-only game DLLs (see tools/Make-Refs.ps1); only this version's folder is fetched.
+      - uses: actions/checkout@v4
+        with:
+          repository: MiljonsOpenShowdown/BeatSaberRefs
+          token: ${{ secrets.BS_REFS_TOKEN }}
+          path: refs
+          sparse-checkout: ${{ matrix.gameVersion }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        run: dotnet build MOSUtilityMod.csproj -c Release -p:GameVersion=${{ matrix.gameVersion }} -p:BeatSaberDir="${{ github.workspace }}\refs\${{ matrix.gameVersion }}"
+
+      - name: Name the DLL
+        run: Copy-Item bin/${{ matrix.gameVersion }}/MOSUtilityMod.dll MOSUtilityMod_${{ needs.prepare.outputs.version }}_${{ matrix.gameVersion }}.dll
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dll-${{ matrix.gameVersion }}
+          path: MOSUtilityMod_*.dll
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dll-*
+          merge-multiple: true
+          path: dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "v${{ needs.prepare.outputs.version }}" dist/*.dll
+          --repo "${{ github.repository }}"
+          --title "MOS Utility Mod v${{ needs.prepare.outputs.version }}"
+          --generate-notes
+          --target "${{ github.sha }}"

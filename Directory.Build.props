@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- Optional machine-specific overrides (BSInstancesDir / BeatSaberDir). Not committed. -->
+  <Import Project="LocalPaths.props" Condition="Exists('$(MSBuildThisFileDirectory)LocalPaths.props')" />
+  <Import Project="versions.props" />
+
+  <!-- Plugin metadata (written into the generated BSIPA manifest) -->
+  <PropertyGroup>
+    <PluginId>MOSUtilityMod</PluginId>
+    <PluginName>MOS Utility Mod</PluginName>
+    <Authors>Hawk</Authors>
+    <Version>0.1.0</Version>
+    <Description>Read-only panel showing the map pool and live pick/ban state of the current TournamentAssistant match.</Description>
+  </PropertyGroup>
+</Project>

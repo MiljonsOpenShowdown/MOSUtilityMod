@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Per-game-version build map. Select with: dotnet build -c Release -p:GameVersion=1.40.8
+  Everything version-specific lives here (paths, manifest dependency ranges, define constants).
+  BSInstancesDir can be overridden on the command line or in an (uncommitted) LocalPaths.props.
+-->
+<Project>
+  <PropertyGroup>
+    <GameVersion Condition="'$(GameVersion)' == ''">1.40.8</GameVersion>
+    <BSInstancesDir Condition="'$(BSInstancesDir)' == ''">E:\SteamLibrary\steamapps\common\BSManager\BSInstances</BSInstancesDir>
+  </PropertyGroup>
+
+  <!-- 1.29.1 (BSML 1.6.10, SiraUtil 3.1.2, TA 1.3.3) -->
+  <PropertyGroup Condition="'$(GameVersion)' == '1.29.1'">
+    <BSVersionDefines>BS_1_29_1</BSVersionDefines>
+    <DepBSIPA>^4.2.0</DepBSIPA>
+    <DepBSML>^1.6.0</DepBSML>
+    <DepSiraUtil>^3.1.0</DepSiraUtil>
+    <DepTournamentAssistant>^1.2.0</DepTournamentAssistant>
+  </PropertyGroup>
+
+  <!-- 1.34.2: not built yet. Fill in and verify before enabling.
+  <PropertyGroup Condition="'$(GameVersion)' == '1.34.2'">
+    <BSVersionDefines>BS_1_34_2;BS_GE_1_34</BSVersionDefines>
+    <DepBSIPA>^4.3.0</DepBSIPA>
+    <DepBSML>^1.8.0</DepBSML>
+    <DepSiraUtil>^3.1.0</DepSiraUtil>
+    <DepTournamentAssistant>^1.2.0</DepTournamentAssistant>
+  </PropertyGroup>
+  -->
+
+  <!-- 1.39.1: not built yet. Fill in and verify before enabling.
+  <PropertyGroup Condition="'$(GameVersion)' == '1.39.1'">
+    <BSVersionDefines>BS_1_39_1;BS_GE_1_34;BS_GE_1_39</BSVersionDefines>
+    <DepBSIPA>^4.3.0</DepBSIPA>
+    <DepBSML>^1.11.0</DepBSML>
+    <DepSiraUtil>^3.1.0</DepSiraUtil>
+    <DepTournamentAssistant>^1.2.0</DepTournamentAssistant>
+  </PropertyGroup>
+  -->
+
+  <!-- 1.40.8 (primary; BSML 1.12.5, SiraUtil 3.2.1, TA 1.3.3) -->
+  <PropertyGroup Condition="'$(GameVersion)' == '1.40.8'">
+    <BSVersionDefines>BS_1_40_8;BS_GE_1_34;BS_GE_1_39;BS_GE_1_40</BSVersionDefines>
+    <DepBSIPA>^4.3.0</DepBSIPA>
+    <DepBSML>^1.12.0</DepBSML>
+    <DepSiraUtil>^3.2.0</DepSiraUtil>
+    <DepTournamentAssistant>^1.2.0</DepTournamentAssistant>
+  </PropertyGroup>
+
+  <!-- 1.41.1 (BSML 1.14.1, SiraUtil 3.3.1, TA 1.2.x) -->
+  <PropertyGroup Condition="'$(GameVersion)' == '1.41.1'">
+    <BSVersionDefines>BS_1_41_1;BS_GE_1_34;BS_GE_1_39;BS_GE_1_40;BS_GE_1_41</BSVersionDefines>
+    <DepBSIPA>^4.3.0</DepBSIPA>
+    <DepBSML>^1.14.0</DepBSML>
+    <DepSiraUtil>^3.3.0</DepSiraUtil>
+    <DepTournamentAssistant>^1.2.0</DepTournamentAssistant>
+  </PropertyGroup>
+
+  <!-- 1.42.0: not built yet. Fill in and verify before enabling.
+  <PropertyGroup Condition="'$(GameVersion)' == '1.42.0'">
+    <BSVersionDefines>BS_1_42_0;BS_GE_1_34;BS_GE_1_39;BS_GE_1_40;BS_GE_1_41;BS_GE_1_42</BSVersionDefines>
+    <DepBSIPA>^4.3.0</DepBSIPA>
+    <DepBSML>^1.14.0</DepBSML>
+    <DepSiraUtil>^3.3.0</DepSiraUtil>
+    <DepTournamentAssistant>^1.2.0</DepTournamentAssistant>
+  </PropertyGroup>
+  -->
+
+  <PropertyGroup>
+    <BeatSaberDir Condition="'$(BeatSaberDir)' == ''">$(BSInstancesDir)\$(GameVersion)</BeatSaberDir>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
+
+namespace MOSUtilityMod.Net
+{
+    internal enum MapState
+    {
+        Open,
+        Picked,
+        Banned,
+        Tiebreaker,
+    }
+
+    internal sealed class MapEntry
+    {
+        public string SongName;
+        public string SongAuthorName;
+        public string LevelAuthorName;
+        public string Difficulty;
+        public string Category;
+        public string CoverUrl;
+        public MapState State;
+        public string ByPlayerName;
+    }
+
+    internal sealed class MatchInfo
+    {
+        public string RoundName;
+        public int? MatchNumber;
+        public string CoordinatorName;
+        public int? BestOf;
+        public string Player1;
+        public string Player2;
+    }
+
+    /// <summary>One server "state" message. Parsed tolerantly: unknown fields ignored, missing fields become null.</summary>
+    internal sealed class Snapshot
+    {
+        public string MatchId;
+        public string PoolName;
+        public List<MapEntry> Maps; // null when the server sent "pool": null
+        public MatchInfo Match;
+
+        /// <summary>Returns null for anything that is not a well-formed "state" message.</summary>
+        public static Snapshot TryParse(string json)
+        {
+            var root = JObject.Parse(json);
+            if (Str(root["type"]) != "state")
+            {
+                return null;
+            }
+
+            var snapshot = new Snapshot { MatchId = Str(root["taMatchId"]) };
+
+            if (root["pool"] is JObject pool)
+            {
+                snapshot.PoolName = Str(pool["name"]);
+                snapshot.Maps = new List<MapEntry>();
+                if (pool["maps"] is JArray maps)
+                {
+                    foreach (var token in maps)
+                    {
+                        if (token is JObject map)
+                        {
+                            snapshot.Maps.Add(new MapEntry
+                            {
+                                SongName = Str(map["songName"]),
+                                SongAuthorName = Str(map["songAuthorName"]),
+                                LevelAuthorName = Str(map["levelAuthorName"]),
+                                Difficulty = Difficulty(map["difficulty"]),
+                                Category = Str(map["category"]),
+                                CoverUrl = Str(map["coverURL"]),
+                                State = State(Str(map["state"])),
+                                ByPlayerName = Str(map["byPlayerName"]),
+                            });
+                        }
+                    }
+                }
+            }
+
+            if (root["match"] is JObject match)
+            {
+                var info = new MatchInfo
+                {
+                    RoundName = Str(match["roundName"]),
+                    MatchNumber = Int(match["matchNumber"]),
+                    CoordinatorName = Str(match["coordinatorName"]),
+                    BestOf = Int(match["bestOf"]),
+                };
+
+                if (match["players"] is JArray players)
+                {
+                    foreach (var token in players)
+                    {
+                        if (!(token is JObject player))
+                        {
+                            continue;
+                        }
+
+                        var name = Str(player["name"]);
+                        switch (Int(player["slot"]))
+                        {
+                            case 1: info.Player1 = name; break;
+                            case 2: info.Player2 = name; break;
+                        }
+                    }
+                }
+
+                snapshot.Match = info;
+            }
+
+            return snapshot;
+        }
+
+        private static string Str(JToken token)
+        {
+            if (token == null || token.Type == JTokenType.Null || token.Type == JTokenType.Undefined)
+            {
+                return null;
+            }
+
+            var value = token.Type == JTokenType.String ? (string)token : token.ToString();
+            return string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        private static int? Int(JToken token)
+        {
+            if (token == null)
+            {
+                return null;
+            }
+
+            if (token.Type == JTokenType.Integer)
+            {
+                return (int)token;
+            }
+
+            if (token.Type == JTokenType.Float)
+            {
+                return (int)Math.Round((double)token);
+            }
+
+            return token.Type == JTokenType.String && int.TryParse((string)token, out var parsed) ? parsed : (int?)null;
+        }
+
+        // Server sends the enum name ("ExpertPlus"); numbers are tolerated as BeatmapDifficulty ordinals.
+        private static string Difficulty(JToken token)
+        {
+            if (token != null && token.Type == JTokenType.Integer)
+            {
+                switch ((int)token)
+                {
+                    case 0: return "Easy";
+                    case 1: return "Normal";
+                    case 2: return "Hard";
+                    case 3: return "Expert";
+                    case 4: return "Expert+";
+                }
+            }
+
+            var text = Str(token);
+            return string.Equals(text, "ExpertPlus", StringComparison.OrdinalIgnoreCase) ? "Expert+" : text;
+        }
+
+        private static MapState State(string value)
+        {
+            switch (value?.ToLowerInvariant())
+            {
+                case "picked": return MapState.Picked;
+                case "banned": return MapState.Banned;
+                case "tiebreaker": return MapState.Tiebreaker;
+                default: return MapState.Open;
+            }
+        }
+    }
+}
