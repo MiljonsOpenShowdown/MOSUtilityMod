@@ -121,8 +121,8 @@ namespace MOSUtilityMod
                 }
             }
 
-            // Counts a running timeout down; when it ends the view re-renders the pool, which can change the layout width.
-            if (_view.TickTimeout() && _screen != null && _screen.gameObject.activeSelf)
+            // Counts a running timeout / map-starting count down; when it ends the view re-renders the pool, which can change the layout width.
+            if (_view.TickNotice() && _screen != null && _screen.gameObject.activeSelf)
             {
                 _view.FitTo(_screen.ScreenSize);
             }

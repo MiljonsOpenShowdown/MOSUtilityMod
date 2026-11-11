@@ -19,7 +19,10 @@
         <text id="eyebrow" text="MAP POOL" font-size="3.2" color="#fa9e1c" align="Left" rich-text="true" word-wrapping="false"/>
         <text id="coordinator" text="" font-size="3.2" color="#8c8c8c" align="Right" rich-text="false" word-wrapping="false" overflow-mode="Ellipsis"/>
       </horizontal>
-      <text id="title" text="" font-size="6.8" color="#f2f2f2" align="Left" rich-text="false" word-wrapping="false" overflow-mode="Ellipsis"/>
+      <horizontal child-align="MiddleLeft" child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+        <text id="title" text="" font-size="6.8" color="#f2f2f2" align="Left" rich-text="false" word-wrapping="false" overflow-mode="Ellipsis"/>
+        <text id="score" text="" font-size="6.2" color="#ffffff" align="Right" bold="true" rich-text="false" word-wrapping="false"/>
+      </horizontal>
       <horizontal id="players-line" child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
         <text id="players" text="" font-size="4.1" align="Left" rich-text="true" word-wrapping="false" overflow-mode="Ellipsis"/>
         <text id="best-of" text="" font-size="3.5" color="#8c8c8c" align="Right" rich-text="false" word-wrapping="false"/>
@@ -78,20 +81,21 @@
         </vertical>
       </vertical>
 
-      <!-- Timeout state: replaces the pool (default-list / compact-grid / empty-border / overflow / footer) while a timeout runs.
-           hourglass.png is a white sprite tinted amber; the countdown text is filled in code (TMP mspace digits). -->
-      <vertical id="timeout-border"
+      <!-- Notice box (timeout / map starting): replaces the pool (default-list / compact-grid / empty-border / overflow / footer)
+           while a timeout runs or a map is about to start. hourglass.png is a white sprite; its tint, the title, the sub-line
+           and the number text are all filled in code per state (TMP mspace digits). -->
+      <vertical id="notice-border"
                 child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
-        <vertical id="timeout" bg="round-rect-panel" pad-top="6" pad-bottom="6" pad-left="4" pad-right="4" spacing="1.2"
+        <vertical id="notice" bg="round-rect-panel" pad-top="6" pad-bottom="6" pad-left="4" pad-right="4" spacing="1.2"
                   child-align="MiddleCenter"
                   child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
           <horizontal child-align="MiddleCenter"
                       child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
-            <image id="timeout-icon" source="MOSUtilityMod.UI.hourglass.png" color="#ffb020" pref-width="7" pref-height="7" preserve-aspect="true"/>
+            <image id="notice-icon" source="MOSUtilityMod.UI.hourglass.png" color="#ffb020" pref-width="7" pref-height="7" preserve-aspect="true"/>
           </horizontal>
-          <text id="timeout-title" text="TIMEOUT CALLED" font-size="6.2" color="#f2f2f2" align="Center" rich-text="true" word-wrapping="false"/>
-          <text id="timeout-by" text="" font-size="4.1" align="Center" rich-text="true" word-wrapping="false" overflow-mode="Ellipsis"/>
-          <text id="timeout-time" text="" font-size="14" color="#ffffff" align="Center" bold="true" rich-text="true" word-wrapping="false"/>
+          <text id="notice-title" text="" font-size="6.2" color="#f2f2f2" align="Center" rich-text="true" word-wrapping="false"/>
+          <text id="notice-by" text="" font-size="4.1" align="Center" rich-text="true" word-wrapping="false" overflow-mode="Ellipsis"/>
+          <text id="notice-time" text="" font-size="14" color="#ffffff" align="Center" bold="true" rich-text="true" word-wrapping="false"/>
         </vertical>
       </vertical>
 

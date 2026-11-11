@@ -34,6 +34,8 @@ namespace MOSUtilityMod.Net
         public int? BestOf;
         public string Player1;
         public string Player2;
+        public int? Score1; // both null when the server sent no valid "score" pair
+        public int? Score2;
     }
 
     /// <summary>
@@ -51,6 +53,20 @@ namespace MOSUtilityMod.Net
             RemainingMs - (Stopwatch.GetTimestamp() - ReceivedTicks) * 1000.0 / Stopwatch.Frequency;
     }
 
+    /// <summary>
+    /// The map is about to start. <see cref="RemainingMs"/> is the time until the in-game count shows 0 when the server sent
+    /// the message; counted down from <see cref="ReceivedTicks"/> like <see cref="TimeoutInfo"/>. May go negative.
+    /// </summary>
+    internal sealed class StartingInfo
+    {
+        public string SongName;
+        public double RemainingMs;
+        public long ReceivedTicks;
+
+        public double RemainingNowMs() =>
+            RemainingMs - (Stopwatch.GetTimestamp() - ReceivedTicks) * 1000.0 / Stopwatch.Frequency;
+    }
+
     /// <summary>One server "state" message. Parsed tolerantly: unknown fields ignored, missing fields become null.</summary>
     internal sealed class Snapshot
     {
@@ -59,6 +75,7 @@ namespace MOSUtilityMod.Net
         public List<MapEntry> Maps; // null when the server sent "pool": null
         public MatchInfo Match;
         public TimeoutInfo Timeout; // null when no timeout is running
+        public StartingInfo Starting; // null when no map is about to start
 
         /// <summary>Returns null for anything that is not a well-formed "state" message.</summary>
         public static Snapshot TryParse(string json)
@@ -125,6 +142,17 @@ namespace MOSUtilityMod.Net
                     }
                 }
 
+                if (match["score"] is JArray score && score.Count == 2)
+                {
+                    var s1 = Int(score[0]);
+                    var s2 = Int(score[1]);
+                    if (s1.HasValue && s2.HasValue)
+                    {
+                        info.Score1 = s1;
+                        info.Score2 = s2;
+                    }
+                }
+
                 snapshot.Match = info;
             }
 
@@ -138,6 +166,20 @@ namespace MOSUtilityMod.Net
                     {
                         PlayerName = Str(timeout["playerName"]),
                         Slot = Int(timeout["slot"]),
+                        RemainingMs = remaining.Value,
+                        ReceivedTicks = Stopwatch.GetTimestamp(),
+                    };
+                }
+            }
+
+            if (root["starting"] is JObject starting)
+            {
+                var remaining = Dbl(starting["remainingMs"]);
+                if (remaining.HasValue)
+                {
+                    snapshot.Starting = new StartingInfo
+                    {
+                        SongName = Str(starting["songName"]),
                         RemainingMs = remaining.Value,
                         ReceivedTicks = Stopwatch.GetTimestamp(),
                     };

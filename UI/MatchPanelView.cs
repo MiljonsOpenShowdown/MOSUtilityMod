@@ -21,6 +21,7 @@ namespace MOSUtilityMod.UI
         private const int MaxRows = MaxCompactRowsPerColumn * 2;
         private const float BorderWidth = 0.3f; // below LayoutGroup's int-only padding, so drawn as a separate image
         private const float DefaultDesignWidth = 108f; // one 102-unit card + 2 x 3 panel padding (see the .bsml)
+        private const double StartingGraceMs = 5000; // how long a starting count may sit at 0 before the clearing snapshot is assumed lost
         private const float CompactDesignWidth = 212f; // two 102-unit cards + 2-unit gap + 2 x 3 panel padding
 
         private static readonly Color PanelBg = Hex(0x0a0a0a, 0.92f);
@@ -36,6 +37,7 @@ namespace MOSUtilityMod.UI
         private bool _loggedFirstMap;
         private Snapshot _pending;
         private TimeoutInfo _timeout; // the running timeout shown instead of the pool; null otherwise
+        private StartingInfo _starting; // the map-starting count shown instead of the pool; null otherwise (never set together with _timeout)
         private int _shownSeconds = -1;
 
         [UIObject("panel-border")] private readonly GameObject _panelBorder = null;
@@ -43,6 +45,7 @@ namespace MOSUtilityMod.UI
         [UIComponent("eyebrow")] private readonly TextMeshProUGUI _eyebrow = null;
         [UIComponent("coordinator")] private readonly TextMeshProUGUI _coordinator = null;
         [UIComponent("title")] private readonly TextMeshProUGUI _title = null;
+        [UIComponent("score")] private readonly TextMeshProUGUI _score = null;
         [UIObject("players-line")] private readonly GameObject _playersLine = null;
         [UIComponent("players")] private readonly TextMeshProUGUI _players = null;
         [UIComponent("best-of")] private readonly TextMeshProUGUI _bestOf = null;
@@ -53,12 +56,12 @@ namespace MOSUtilityMod.UI
         [UIObject("empty-border")] private readonly GameObject _emptyBorder = null;
         [UIObject("empty")] private readonly GameObject _empty = null;
         [UIComponent("empty-title")] private readonly TextMeshProUGUI _emptyTitle = null;
-        [UIObject("timeout-border")] private readonly GameObject _timeoutBorder = null;
-        [UIObject("timeout")] private readonly GameObject _timeoutBox = null;
-        [UIComponent("timeout-icon")] private readonly ImageView _timeoutIcon = null;
-        [UIComponent("timeout-title")] private readonly TextMeshProUGUI _timeoutTitle = null;
-        [UIComponent("timeout-by")] private readonly TextMeshProUGUI _timeoutBy = null;
-        [UIComponent("timeout-time")] private readonly TextMeshProUGUI _timeoutTime = null;
+        [UIObject("notice-border")] private readonly GameObject _noticeBorder = null;
+        [UIObject("notice")] private readonly GameObject _noticeBox = null;
+        [UIComponent("notice-icon")] private readonly ImageView _noticeIcon = null;
+        [UIComponent("notice-title")] private readonly TextMeshProUGUI _noticeTitle = null;
+        [UIComponent("notice-by")] private readonly TextMeshProUGUI _noticeBy = null;
+        [UIComponent("notice-time")] private readonly TextMeshProUGUI _noticeTime = null;
         [UIComponent("overflow")] private readonly TextMeshProUGUI _overflow = null;
         [UIObject("footer")] private readonly GameObject _footer = null;
 
@@ -102,15 +105,13 @@ namespace MOSUtilityMod.UI
 
                 SolidFill(_panel);
                 SolidFill(_empty);
-                SolidFill(_timeoutBox);
+                SolidFill(_noticeBox);
                 Tint(_panel, PanelBg);
                 Tint(_empty, Hex(0x141414));
-                Tint(_timeoutBox, Hex(0x141414));
+                Tint(_noticeBox, Hex(0x141414));
                 AddBorder(_panelBorder, _panel, PanelBorder);
                 AddBorder(_emptyBorder, _empty, Hex(0x3a3a3a)); // mockup is dashed; there is no dashed sprite, so solid
-                AddBorder(_timeoutBorder, _timeoutBox, Hex(0x3a3a3a));
-                _timeoutIcon.color = Hex(0xffb020); // the sprite is plain white; the image colour tints it
-                _timeoutTitle.text = "<cspace=0.15em>TIMEOUT CALLED</cspace>";
+                AddBorder(_noticeBorder, _noticeBox, Hex(0x3a3a3a));
                 _eyebrow.text = "<cspace=0.3em>MAP POOL</cspace>";
                 _emptyTitle.text = "<cspace=0.15em>NO POOL SELECTED YET</cspace>";
                 foreach (MapRow row in _rows)
@@ -168,27 +169,42 @@ namespace MOSUtilityMod.UI
         }
 
         /// <summary>
-        /// Main thread, every frame. Counts the running timeout down and only touches the text when the displayed second
-        /// changes. When it runs out the view goes back to the pool of the current snapshot. Returns true when the layout
-        /// changed (the caller must refit). Never throws.
+        /// Main thread, every frame. Counts the running timeout / map-starting count down and only touches the text when the
+        /// displayed number changes. When a timeout runs out, or a starting count is overdue by more than
+        /// <see cref="StartingGraceMs"/> (the clearing snapshot was lost), the view goes back to the pool of the current
+        /// snapshot. Returns true when the layout changed (the caller must refit). Never throws.
         /// </summary>
-        public bool TickTimeout()
+        public bool TickNotice()
         {
-            if (!IsReady || _timeout == null)
+            if (!IsReady || (_timeout == null && _starting == null))
             {
                 return false;
             }
 
             try
             {
-                double remaining = _timeout.RemainingNowMs();
-                if (remaining <= 0)
+                if (_timeout != null)
                 {
-                    Render(_pending);
-                    return true;
-                }
+                    double remaining = _timeout.RemainingNowMs();
+                    if (remaining <= 0)
+                    {
+                        Render(_pending);
+                        return true;
+                    }
 
-                UpdateCountdown(remaining);
+                    UpdateTimeoutCountdown(remaining);
+                }
+                else
+                {
+                    double remaining = _starting.RemainingNowMs();
+                    if (remaining < -StartingGraceMs)
+                    {
+                        Render(_pending);
+                        return true;
+                    }
+
+                    UpdateStartingCount(remaining);
+                }
             }
             catch (Exception e)
             {
@@ -242,6 +258,9 @@ namespace MOSUtilityMod.UI
             _title.text = Title(snapshot);
 
             bool hasPlayers = match?.Player1 != null && match.Player2 != null;
+            bool hasScore = hasPlayers && match.Score1.HasValue && match.Score2.HasValue;
+            _score.gameObject.SetActive(hasScore); // hidden: the title keeps the full row width
+            _score.text = hasScore ? match.Score1.Value.ToString(CultureInfo.InvariantCulture) + "-" + match.Score2.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
             _playersLine.SetActive(hasPlayers);
             if (hasPlayers)
             {
@@ -279,12 +298,15 @@ namespace MOSUtilityMod.UI
             _overflow.gameObject.SetActive(hidden > 0);
             _overflow.text = hidden > 0 ? $"+{hidden} more" : string.Empty;
 
-            // A running timeout replaces everything below the header; the one-column width applies meanwhile.
+            // A running timeout (wins) or a map-starting count replaces everything below the header; the one-column width applies meanwhile.
             var timeout = snapshot?.Timeout;
+            var starting = snapshot?.Starting;
             bool timeoutActive = timeout != null && timeout.RemainingNowMs() > 0;
+            bool startingActive = !timeoutActive && starting != null && starting.RemainingNowMs() >= -StartingGraceMs;
             _timeout = timeoutActive ? timeout : null;
-            _timeoutBorder.SetActive(timeoutActive);
-            if (!timeoutActive)
+            _starting = startingActive ? starting : null;
+            _noticeBorder.SetActive(timeoutActive || startingActive);
+            if (!timeoutActive && !startingActive)
             {
                 return;
             }
@@ -296,18 +318,48 @@ namespace MOSUtilityMod.UI
             _compactGrid.SetActive(false);
             _overflow.gameObject.SetActive(false);
 
-            _timeoutBy.gameObject.SetActive(timeout.PlayerName != null);
-            if (timeout.PlayerName != null)
+            _shownSeconds = -1;
+            if (timeoutActive)
             {
-                _timeoutBy.text = "<color=#8c8c8c>by </color><color=" + SlotColorHex(timeout.Slot) + ">" + NoParse(timeout.PlayerName) + "</color>";
+                _noticeIcon.color = Hex(0xffb020); // the sprite is plain white; the image colour tints it
+                _noticeTitle.text = "<cspace=0.15em>TIMEOUT CALLED</cspace>";
+                _noticeBy.gameObject.SetActive(timeout.PlayerName != null);
+                if (timeout.PlayerName != null)
+                {
+                    _noticeBy.text = "<color=#8c8c8c>by </color><color=" + SlotColorHex(timeout.Slot) + ">" + NoParse(timeout.PlayerName) + "</color>";
+                }
+
+                UpdateTimeoutCountdown(timeout.RemainingNowMs());
+            }
+            else
+            {
+                _noticeIcon.color = Hex(0x8c8c8c);
+                _noticeTitle.text = "<cspace=0.15em>MAP STARTING</cspace>";
+                _noticeBy.gameObject.SetActive(starting.SongName != null);
+                if (starting.SongName != null)
+                {
+                    _noticeBy.text = "<color=#8c8c8c>" + NoParse(starting.SongName) + "</color>";
+                }
+
+                UpdateStartingCount(starting.RemainingNowMs());
+            }
+        }
+
+        /// <summary>A single number, seconds rounded up (5, 4, 3, 2, 1, then 0 until the next snapshot clears it).</summary>
+        private void UpdateStartingCount(double remainingMs)
+        {
+            int seconds = (int)Math.Min(Math.Max(0.0, Math.Ceiling(remainingMs / 1000.0)), 5999);
+            if (seconds == _shownSeconds)
+            {
+                return;
             }
 
-            _shownSeconds = -1;
-            UpdateCountdown(timeout.RemainingNowMs());
+            _shownSeconds = seconds;
+            _noticeTime.text = "<mspace=0.6em>" + seconds.ToString(CultureInfo.InvariantCulture) + "</mspace>";
         }
 
         /// <summary>M:SS, seconds rounded up (0:01 until it is over); digits sit in fixed-width cells so the text does not jitter.</summary>
-        private void UpdateCountdown(double remainingMs)
+        private void UpdateTimeoutCountdown(double remainingMs)
         {
             int seconds = (int)Math.Min(Math.Ceiling(remainingMs / 1000.0), 5999 * 60 + 59);
             if (seconds == _shownSeconds)
@@ -316,7 +368,7 @@ namespace MOSUtilityMod.UI
             }
 
             _shownSeconds = seconds;
-            _timeoutTime.text = "<mspace=0.6em>" + (seconds / 60).ToString(CultureInfo.InvariantCulture)
+            _noticeTime.text = "<mspace=0.6em>" + (seconds / 60).ToString(CultureInfo.InvariantCulture)
                 + "</mspace>:<mspace=0.6em>" + (seconds % 60).ToString("00", CultureInfo.InvariantCulture) + "</mspace>";
         }
 
@@ -335,11 +387,11 @@ namespace MOSUtilityMod.UI
         }
 
         private bool HasAllElements() =>
-            _panelBorder != null && _panel != null && _eyebrow != null && _coordinator != null && _title != null
+            _panelBorder != null && _panel != null && _eyebrow != null && _coordinator != null && _title != null && _score != null
             && _playersLine != null && _players != null && _bestOf != null && _defaultList != null && _compactGrid != null
             && _compactLeft != null && _compactRight != null
             && _emptyBorder != null && _empty != null && _emptyTitle != null
-            && _timeoutBorder != null && _timeoutBox != null && _timeoutIcon != null && _timeoutTitle != null && _timeoutBy != null && _timeoutTime != null
+            && _noticeBorder != null && _noticeBox != null && _noticeIcon != null && _noticeTitle != null && _noticeBy != null && _noticeTime != null
             && _overflow != null && _footer != null;
 
         private bool AllRowsValid()
