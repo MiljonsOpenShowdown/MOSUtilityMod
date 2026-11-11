@@ -16,7 +16,7 @@ jobs:
       release: ${{ steps.info.outputs.release }}
       matrix: ${{ steps.info.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: info
         shell: pwsh
         run: |
@@ -43,17 +43,17 @@ jobs:
       matrix:
         gameVersion: ${{ fromJson(needs.prepare.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Metadata-only game DLLs (see tools/Make-Refs.ps1); only this version's folder is fetched.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: MiljonsOpenShowdown/BeatSaberRefs
           token: ${{ secrets.BS_REFS_TOKEN }}
           path: refs
           sparse-checkout: ${{ matrix.gameVersion }}
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
@@ -63,7 +63,7 @@ jobs:
       - name: Name the DLL
         run: Copy-Item bin/${{ matrix.gameVersion }}/MOSUtilityMod.dll MOSUtilityMod_${{ needs.prepare.outputs.version }}_${{ matrix.gameVersion }}.dll
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dll-${{ matrix.gameVersion }}
           path: MOSUtilityMod_*.dll
@@ -75,7 +75,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: dll-*
           merge-multiple: true
