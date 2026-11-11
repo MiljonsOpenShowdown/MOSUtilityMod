@@ -78,6 +78,23 @@
         </vertical>
       </vertical>
 
+      <!-- Timeout state: replaces the pool (default-list / compact-grid / empty-border / overflow / footer) while a timeout runs.
+           hourglass.png is a white sprite tinted amber; the countdown text is filled in code (TMP mspace digits). -->
+      <vertical id="timeout-border"
+                child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+        <vertical id="timeout" bg="round-rect-panel" pad-top="6" pad-bottom="6" pad-left="4" pad-right="4" spacing="1.2"
+                  child-align="MiddleCenter"
+                  child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+          <horizontal child-align="MiddleCenter"
+                      child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
+            <image id="timeout-icon" source="MOSUtilityMod.UI.hourglass.png" color="#ffb020" pref-width="7" pref-height="7" preserve-aspect="true"/>
+          </horizontal>
+          <text id="timeout-title" text="TIMEOUT CALLED" font-size="6.2" color="#f2f2f2" align="Center" rich-text="true" word-wrapping="false"/>
+          <text id="timeout-by" text="" font-size="4.1" align="Center" rich-text="true" word-wrapping="false" overflow-mode="Ellipsis"/>
+          <text id="timeout-time" text="" font-size="14" color="#ffffff" align="Center" bold="true" rich-text="true" word-wrapping="false"/>
+        </vertical>
+      </vertical>
+
       <text id="overflow" text="" font-size="3" color="#555555" align="Center" rich-text="false"/>
       <text id="footer" text="Read-only - updates live as the coordinator picks and bans" font-size="2.4" color="#555555" align="Center" rich-text="false"/>
     </vertical>

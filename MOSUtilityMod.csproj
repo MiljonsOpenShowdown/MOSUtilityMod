@@ -54,6 +54,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="UI\MatchPanelView.bsml" />
+    <EmbeddedResource Include="UI\hourglass.png" />
     <None Include="manifest.template.json" />
   </ItemGroup>
 

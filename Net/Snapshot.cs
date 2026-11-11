@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
 using Newtonsoft.Json.Linq;
 
 namespace MOSUtilityMod.Net
@@ -34,6 +36,21 @@ namespace MOSUtilityMod.Net
         public string Player2;
     }
 
+    /// <summary>
+    /// A running timeout. <see cref="RemainingMs"/> is the time left when the server sent the message; the PC clock may be
+    /// off, so the time left now is counted down from <see cref="ReceivedTicks"/> (a Stopwatch timestamp, thread-safe).
+    /// </summary>
+    internal sealed class TimeoutInfo
+    {
+        public string PlayerName;
+        public int? Slot;
+        public double RemainingMs;
+        public long ReceivedTicks;
+
+        public double RemainingNowMs() =>
+            RemainingMs - (Stopwatch.GetTimestamp() - ReceivedTicks) * 1000.0 / Stopwatch.Frequency;
+    }
+
     /// <summary>One server "state" message. Parsed tolerantly: unknown fields ignored, missing fields become null.</summary>
     internal sealed class Snapshot
     {
@@ -41,6 +58,7 @@ namespace MOSUtilityMod.Net
         public string PoolName;
         public List<MapEntry> Maps; // null when the server sent "pool": null
         public MatchInfo Match;
+        public TimeoutInfo Timeout; // null when no timeout is running
 
         /// <summary>Returns null for anything that is not a well-formed "state" message.</summary>
         public static Snapshot TryParse(string json)
@@ -110,6 +128,22 @@ namespace MOSUtilityMod.Net
                 snapshot.Match = info;
             }
 
+            // Stopwatch, not UnityEngine.Time: this runs on the socket worker thread.
+            if (root["timeout"] is JObject timeout)
+            {
+                var remaining = Dbl(timeout["remainingMs"]);
+                if (remaining.HasValue && remaining.Value > 0)
+                {
+                    snapshot.Timeout = new TimeoutInfo
+                    {
+                        PlayerName = Str(timeout["playerName"]),
+                        Slot = Int(timeout["slot"]),
+                        RemainingMs = remaining.Value,
+                        ReceivedTicks = Stopwatch.GetTimestamp(),
+                    };
+                }
+            }
+
             return snapshot;
         }
 
@@ -122,6 +156,26 @@ namespace MOSUtilityMod.Net
 
             var value = token.Type == JTokenType.String ? (string)token : token.ToString();
             return string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+
+        private static double? Dbl(JToken token)
+        {
+            double value;
+            if (token == null)
+            {
+                return null;
+            }
+
+            if (token.Type == JTokenType.Integer || token.Type == JTokenType.Float)
+            {
+                value = (double)token;
+            }
+            else if (!(token.Type == JTokenType.String && double.TryParse((string)token, NumberStyles.Float, CultureInfo.InvariantCulture, out value)))
+            {
+                return null;
+            }
+
+            return double.IsNaN(value) || double.IsInfinity(value) ? (double?)null : value;
         }
 
         private static int? Int(JToken token)

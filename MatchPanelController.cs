@@ -121,6 +121,18 @@ namespace MOSUtilityMod
                 }
             }
 
+            // Counts a running timeout down; when it ends the view re-renders the pool, which can change the layout width.
+            if (_view.TickTimeout() && _screen != null && _screen.gameObject.activeSelf)
+            {
+                _view.FitTo(_screen.ScreenSize);
+            }
+
+            if (_view.IsFailed)
+            {
+                DisablePanel();
+                return;
+            }
+
             _pollTimer += Time.unscaledDeltaTime;
             if (_pollTimer < PollIntervalSeconds)
             {

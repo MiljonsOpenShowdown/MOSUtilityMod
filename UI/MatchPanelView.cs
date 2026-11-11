@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.Attributes;
@@ -34,6 +35,8 @@ namespace MOSUtilityMod.UI
         private bool _failed;
         private bool _loggedFirstMap;
         private Snapshot _pending;
+        private TimeoutInfo _timeout; // the running timeout shown instead of the pool; null otherwise
+        private int _shownSeconds = -1;
 
         [UIObject("panel-border")] private readonly GameObject _panelBorder = null;
         [UIObject("panel")] private readonly GameObject _panel = null;
@@ -50,6 +53,12 @@ namespace MOSUtilityMod.UI
         [UIObject("empty-border")] private readonly GameObject _emptyBorder = null;
         [UIObject("empty")] private readonly GameObject _empty = null;
         [UIComponent("empty-title")] private readonly TextMeshProUGUI _emptyTitle = null;
+        [UIObject("timeout-border")] private readonly GameObject _timeoutBorder = null;
+        [UIObject("timeout")] private readonly GameObject _timeoutBox = null;
+        [UIComponent("timeout-icon")] private readonly ImageView _timeoutIcon = null;
+        [UIComponent("timeout-title")] private readonly TextMeshProUGUI _timeoutTitle = null;
+        [UIComponent("timeout-by")] private readonly TextMeshProUGUI _timeoutBy = null;
+        [UIComponent("timeout-time")] private readonly TextMeshProUGUI _timeoutTime = null;
         [UIComponent("overflow")] private readonly TextMeshProUGUI _overflow = null;
         [UIObject("footer")] private readonly GameObject _footer = null;
 
@@ -93,10 +102,15 @@ namespace MOSUtilityMod.UI
 
                 SolidFill(_panel);
                 SolidFill(_empty);
+                SolidFill(_timeoutBox);
                 Tint(_panel, PanelBg);
                 Tint(_empty, Hex(0x141414));
+                Tint(_timeoutBox, Hex(0x141414));
                 AddBorder(_panelBorder, _panel, PanelBorder);
                 AddBorder(_emptyBorder, _empty, Hex(0x3a3a3a)); // mockup is dashed; there is no dashed sprite, so solid
+                AddBorder(_timeoutBorder, _timeoutBox, Hex(0x3a3a3a));
+                _timeoutIcon.color = Hex(0xffb020); // the sprite is plain white; the image colour tints it
+                _timeoutTitle.text = "<cspace=0.15em>TIMEOUT CALLED</cspace>";
                 _eyebrow.text = "<cspace=0.3em>MAP POOL</cspace>";
                 _emptyTitle.text = "<cspace=0.15em>NO POOL SELECTED YET</cspace>";
                 foreach (MapRow row in _rows)
@@ -151,6 +165,37 @@ namespace MOSUtilityMod.UI
             {
                 Fail(e);
             }
+        }
+
+        /// <summary>
+        /// Main thread, every frame. Counts the running timeout down and only touches the text when the displayed second
+        /// changes. When it runs out the view goes back to the pool of the current snapshot. Returns true when the layout
+        /// changed (the caller must refit). Never throws.
+        /// </summary>
+        public bool TickTimeout()
+        {
+            if (!IsReady || _timeout == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                double remaining = _timeout.RemainingNowMs();
+                if (remaining <= 0)
+                {
+                    Render(_pending);
+                    return true;
+                }
+
+                UpdateCountdown(remaining);
+            }
+            catch (Exception e)
+            {
+                Fail(e);
+            }
+
+            return false;
         }
 
         /// <summary>Disables the view for good; logs a single warning.</summary>
@@ -233,7 +278,49 @@ namespace MOSUtilityMod.UI
             int hidden = count - shown;
             _overflow.gameObject.SetActive(hidden > 0);
             _overflow.text = hidden > 0 ? $"+{hidden} more" : string.Empty;
+
+            // A running timeout replaces everything below the header; the one-column width applies meanwhile.
+            var timeout = snapshot?.Timeout;
+            bool timeoutActive = timeout != null && timeout.RemainingNowMs() > 0;
+            _timeout = timeoutActive ? timeout : null;
+            _timeoutBorder.SetActive(timeoutActive);
+            if (!timeoutActive)
+            {
+                return;
+            }
+
+            IsCompact = false;
+            _emptyBorder.SetActive(false);
+            _footer.SetActive(false);
+            _defaultList.SetActive(false);
+            _compactGrid.SetActive(false);
+            _overflow.gameObject.SetActive(false);
+
+            _timeoutBy.gameObject.SetActive(timeout.PlayerName != null);
+            if (timeout.PlayerName != null)
+            {
+                _timeoutBy.text = "<color=#8c8c8c>by </color><color=" + SlotColorHex(timeout.Slot) + ">" + NoParse(timeout.PlayerName) + "</color>";
+            }
+
+            _shownSeconds = -1;
+            UpdateCountdown(timeout.RemainingNowMs());
         }
+
+        /// <summary>M:SS, seconds rounded up (0:01 until it is over); digits sit in fixed-width cells so the text does not jitter.</summary>
+        private void UpdateCountdown(double remainingMs)
+        {
+            int seconds = (int)Math.Min(Math.Ceiling(remainingMs / 1000.0), 5999 * 60 + 59);
+            if (seconds == _shownSeconds)
+            {
+                return;
+            }
+
+            _shownSeconds = seconds;
+            _timeoutTime.text = "<mspace=0.6em>" + (seconds / 60).ToString(CultureInfo.InvariantCulture)
+                + "</mspace>:<mspace=0.6em>" + (seconds % 60).ToString("00", CultureInfo.InvariantCulture) + "</mspace>";
+        }
+
+        private static string SlotColorHex(int? slot) => slot == 1 ? "#206bff" : slot == 2 ? "#de0046" : "#f2f2f2";
 
         private int ShowRow(MapRow row, MapEntry map, MatchInfo match)
         {
@@ -251,7 +338,9 @@ namespace MOSUtilityMod.UI
             _panelBorder != null && _panel != null && _eyebrow != null && _coordinator != null && _title != null
             && _playersLine != null && _players != null && _bestOf != null && _defaultList != null && _compactGrid != null
             && _compactLeft != null && _compactRight != null
-            && _emptyBorder != null && _empty != null && _emptyTitle != null && _overflow != null && _footer != null;
+            && _emptyBorder != null && _empty != null && _emptyTitle != null
+            && _timeoutBorder != null && _timeoutBox != null && _timeoutIcon != null && _timeoutTitle != null && _timeoutBy != null && _timeoutTime != null
+            && _overflow != null && _footer != null;
 
         private bool AllRowsValid()
         {
