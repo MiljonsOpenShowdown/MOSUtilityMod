@@ -18,11 +18,13 @@
     <Managed>$(BeatSaberDir)\Beat Saber_Data\Managed</Managed>
     <PluginsDir>$(BeatSaberDir)\Plugins</PluginsDir>
     <LibsDir>$(BeatSaberDir)\Libs</LibsDir>
+    <ILRepackTargetsFile>$(MSBuildProjectDirectory)\ILRepack.targets</ILRepackTargetsFile>
     <GeneratedManifest>$(IntermediateOutputPath)manifest.json</GeneratedManifest>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.34.2" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- Game assemblies (HMUI types moved into BeatSaber.ViewSystem in newer versions, hence the Exists conditions). -->
@@ -44,11 +46,11 @@
     <Reference Include="UnityEngine.UnityWebRequestTextureModule"><HintPath>$(Managed)\UnityEngine.UnityWebRequestTextureModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
-  <!-- Mods / libs. TournamentAssistant is deliberately NOT referenced: all TA access is reflection in TournamentAssistantAdapter. -->
+  <!-- Mods / libs. websocket-sharp is the real DLL from lib\ (merged into the output by ILRepack.targets). TournamentAssistant is deliberately NOT referenced: all TA access is reflection in TournamentAssistantAdapter. -->
   <ItemGroup>
     <Reference Include="BSML"><HintPath>$(PluginsDir)\BSML.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="SiraUtil"><HintPath>$(PluginsDir)\SiraUtil.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="websocket-sharp"><HintPath>$(LibsDir)\websocket-sharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="websocket-sharp"><HintPath>lib\websocket-sharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>$(LibsDir)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 

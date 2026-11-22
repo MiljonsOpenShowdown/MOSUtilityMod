@@ -1,0 +1,18 @@
+<Project>
+  <!-- Merge websocket-sharp (internalized) into MOSUtilityMod.dll; everything else stays external. -->
+  <Target Name="MergeWebSocketSharp" AfterTargets="Build">
+    <ItemGroup>
+      <MergeInputs Include="@(IntermediateAssembly->'%(FullPath)')" />
+      <MergeInputs Include="$(MSBuildProjectDirectory)\lib\websocket-sharp.dll" />
+    </ItemGroup>
+    <ILRepack
+      Parallel="true"
+      DebugInfo="true"
+      Internalize="true"
+      AllowDuplicateResources="false"
+      InputAssemblies="@(MergeInputs)"
+      LibraryPath="$(Managed);$(PluginsDir);$(LibsDir)"
+      TargetKind="SameAsPrimaryAssembly"
+      OutputFile="$(OutDir)$(TargetName)$(TargetExt)" />
+  </Target>
+</Project>
