@@ -74,13 +74,13 @@ namespace MOSUtilityMod.Net
                     {
                         if (replacedOnce)
                         {
-                            Plugin.Log.Warn("Match socket replaced by another client on this IP again (close 4001); not reconnecting until the TA match changes or the room is re-entered.");
+                            ModLog.Warn("Match socket replaced by another client on this IP again (close 4001); not reconnecting until the TA match changes or the room is re-entered.");
                             return;
                         }
 
                         // The first 4001 may come from our own previous socket whose slow Connect() finished late; retry once.
                         replacedOnce = true;
-                        Plugin.Log.Info($"Match socket replaced (close 4001); retrying once in {ReplacedRetryDelayMs} ms.");
+                        ModLog.Info($"Match socket replaced (close 4001); retrying once in {ReplacedRetryDelayMs} ms.");
                         await Task.Delay(ReplacedRetryDelayMs, token).ConfigureAwait(false);
                         continue;
                     }
@@ -99,7 +99,7 @@ namespace MOSUtilityMod.Net
                         urlIndex = (urlIndex + 1) % _urls.Count;
                     }
 
-                    Plugin.Log.Debug($"Match socket reconnecting in {backoff} ms ({_urls[urlIndex]}).");
+                    ModLog.Debug($"Match socket reconnecting in {backoff} ms ({_urls[urlIndex]}).");
                     await Task.Delay(backoff, token).ConfigureAwait(false);
                     if (result != Outcome.WasOpen)
                     {
@@ -112,7 +112,7 @@ namespace MOSUtilityMod.Net
             }
             catch (Exception ex)
             {
-                Plugin.Log.Error($"Match socket loop crashed: {ex}");
+                ModLog.Error($"Match socket loop crashed: {ex}");
             }
         }
 
@@ -157,7 +157,7 @@ namespace MOSUtilityMod.Net
                 socket.Connect(); // blocking, worker thread only
                 if (socket.ReadyState != WebSocketState.Open)
                 {
-                    Plugin.Log.Debug($"Match socket failed to connect to {url}.");
+                    ModLog.Debug($"Match socket failed to connect to {url}.");
                     return Outcome.Failed;
                 }
 
@@ -166,7 +166,7 @@ namespace MOSUtilityMod.Net
                     return Outcome.Failed; // disposed while Connect() was blocking; finally closes it
                 }
 
-                Plugin.Log.Info($"Match socket connected: {url}");
+                ModLog.Info($"Match socket connected: {url}");
                 var handles = new[] { closed.WaitHandle, token.WaitHandle };
                 while (WaitHandle.WaitAny(handles, PingIntervalMs) == WaitHandle.WaitTimeout)
                 {
@@ -174,7 +174,7 @@ namespace MOSUtilityMod.Net
                     // run loop reconnects (WasOpen: same as a server close). closeCode is not read on this path.
                     if (!socket.Ping() && !token.IsCancellationRequested && !closed.IsSet)
                     {
-                        Plugin.Log.Info($"Match socket ping timed out ({url}); reconnecting.");
+                        ModLog.Info($"Match socket ping timed out ({url}); reconnecting.");
                         return Outcome.WasOpen;
                     }
                 }
@@ -186,14 +186,14 @@ namespace MOSUtilityMod.Net
 
                 if (!token.IsCancellationRequested)
                 {
-                    Plugin.Log.Info($"Match socket closed by server (code {closeCode}).");
+                    ModLog.Info($"Match socket closed by server (code {closeCode}).");
                 }
 
                 return Outcome.WasOpen;
             }
             catch (Exception ex)
             {
-                Plugin.Log.Debug($"Match socket error for {url}: {ex.Message}");
+                ModLog.Debug($"Match socket error for {url}: {ex.Message}");
                 return Outcome.Failed;
             }
             finally
@@ -214,7 +214,7 @@ namespace MOSUtilityMod.Net
                     }
                     catch (Exception ex)
                     {
-                        Plugin.Log.Debug($"Match socket close failed: {ex.Message}");
+                        ModLog.Debug($"Match socket close failed: {ex.Message}");
                     }
                 }
             }
@@ -237,7 +237,7 @@ namespace MOSUtilityMod.Net
 
                 if (!string.Equals(snapshot.MatchId, _matchId, StringComparison.OrdinalIgnoreCase))
                 {
-                    Plugin.Log.Debug($"Ignoring snapshot for match {snapshot.MatchId} (subscribed to {_matchId}).");
+                    ModLog.Debug($"Ignoring snapshot for match {snapshot.MatchId} (subscribed to {_matchId}).");
                     return;
                 }
 
@@ -245,7 +245,7 @@ namespace MOSUtilityMod.Net
             }
             catch (Exception ex)
             {
-                Plugin.Log.Warn($"Ignoring malformed match message: {ex.Message}");
+                ModLog.Warn($"Ignoring malformed match message: {ex.Message}");
             }
         }
     }

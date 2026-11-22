@@ -198,7 +198,7 @@ namespace MOSUtilityMod
                 return;
             }
 
-            Plugin.Log.Info(guid == null ? "Left TA match." : $"TA match: {guid}");
+            ModLog.Info(guid == null ? "Left TA match." : $"TA match: {guid}");
             _matchGuid = guid;
             _snapshot = null;
             Interlocked.Exchange(ref _incoming, null);
@@ -248,7 +248,7 @@ namespace MOSUtilityMod
         {
             if (!_urlWarningLogged)
             {
-                Plugin.Log.Warn(message);
+                ModLog.Warn(message);
             }
 
             _urlWarningLogged = true;
@@ -314,7 +314,7 @@ namespace MOSUtilityMod
                 if (_config.AnchorToRightScreen && !_fallbackLogged)
                 {
                     _fallbackLogged = true;
-                    Plugin.Log.Debug("Right menu screen not found; using the fallback panel position.");
+                    ModLog.Debug("Right menu screen not found; using the fallback panel position.");
                 }
 
                 t.SetPositionAndRotation(FallbackPosition + FallbackRotation * offset, FallbackRotation);

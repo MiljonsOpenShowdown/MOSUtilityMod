@@ -11,6 +11,7 @@ namespace MOSUtilityMod
     [Plugin(RuntimeOptions.SingleStartInit), NoEnableDisable]
     internal class Plugin
     {
+        /// <summary>BSIPA's logger: only for SiraUtil and as <see cref="ModLog"/>'s fallback. Log through <see cref="ModLog"/>.</summary>
         internal static IPALogger Log { get; private set; }
 
         [Init]
@@ -22,7 +23,11 @@ namespace MOSUtilityMod
 
             zenjector.UseLogger(logger);
             zenjector.Install<MenuInstaller>(Location.Menu, pluginConfig);
-            Log.Info("MOSUtilityMod initialized.");
+            ModLog.Info("MOSUtilityMod initialized.");
         }
+
+        // BSIPA calls this on the main thread when the game exits; [NoEnableDisable] only silences the missing-method notices.
+        [OnExit]
+        public void OnExit() => ModLog.Close();
     }
 }

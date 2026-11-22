@@ -49,7 +49,7 @@ namespace MOSUtilityMod.TA
                 var assembly = FindAssembly("TournamentAssistant");
                 if (assembly == null)
                 {
-                    Plugin.Log.Warn("TournamentAssistant assembly not loaded; panel disabled.");
+                    ModLog.Warn("TournamentAssistant assembly not loaded; panel disabled.");
                     return;
                 }
 
@@ -72,7 +72,7 @@ namespace MOSUtilityMod.TA
 
                 if (!IsAvailable)
                 {
-                    Plugin.Log.Warn("TournamentAssistant members not found (TA version changed?); panel disabled. "
+                    ModLog.Warn("TournamentAssistant members not found (TA version changed?); panel disabled. "
                         + $"room={_roomType != null} client={_roomClient != null} stateManager={_clientStateManager != null} "
                         + $"selectedTournament={_clientSelectedTournament != null} selfGuid={_getSelfGuid != null} "
                         + $"getMatches={_getMatches != null} matchGuid={_matchGuid != null} associatedUsers={_matchUsers != null}");
@@ -81,7 +81,7 @@ namespace MOSUtilityMod.TA
             catch (Exception ex)
             {
                 IsAvailable = false;
-                Plugin.Log.Warn($"Failed to inspect TournamentAssistant; panel disabled: {ex.Message}");
+                ModLog.Warn($"Failed to inspect TournamentAssistant; panel disabled: {ex.Message}");
             }
         }
 
@@ -172,7 +172,7 @@ namespace MOSUtilityMod.TA
                 if (!_readFailureLogged)
                 {
                     _readFailureLogged = true;
-                    Plugin.Log.Debug($"Transient TournamentAssistant read failure (further ones not logged): {ex.GetType().Name}: {ex.Message}");
+                    ModLog.Debug($"Transient TournamentAssistant read failure (further ones not logged): {ex.GetType().Name}: {ex.Message}");
                 }
 
                 return false;

@@ -51,7 +51,7 @@ namespace MOSUtilityMod.UI
             }
             catch (Exception ex)
             {
-                Plugin.Log.Debug($"Bad cover URL '{url}': {ex.Message}");
+                ModLog.Debug($"Bad cover URL '{url}': {ex.Message}");
                 _sprites[url] = null;
                 return;
             }
@@ -84,12 +84,12 @@ namespace MOSUtilityMod.UI
                 }
                 else
                 {
-                    Plugin.Log.Debug($"Cover download failed '{url}': {request.error}");
+                    ModLog.Debug($"Cover download failed '{url}': {request.error}");
                 }
             }
             catch (Exception ex)
             {
-                Plugin.Log.Debug($"Cover decode failed '{url}': {ex.Message}");
+                ModLog.Debug($"Cover decode failed '{url}': {ex.Message}");
             }
             finally
             {

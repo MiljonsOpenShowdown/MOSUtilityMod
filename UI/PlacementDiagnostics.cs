@@ -20,7 +20,7 @@ namespace MOSUtilityMod.UI
             AppendRect(sb, "ours", ours);
             AppendCanvas(sb, "ours", ours);
             AppendCorners(sb, "ours content (flat, pre-curve)", oursContent);
-            Plugin.Log.Info(sb.ToString());
+            ModLog.Info(sb.ToString());
         }
 
         /// <summary>Logs the view currently on the right screen (e.g. TA Patch Notes on TA's main menu).</summary>
@@ -39,7 +39,7 @@ namespace MOSUtilityMod.UI
                 }
             }
 
-            Plugin.Log.Info(sb.ToString());
+            ModLog.Info(sb.ToString());
         }
 
         private static void AppendRect(StringBuilder sb, string label, RectTransform t)

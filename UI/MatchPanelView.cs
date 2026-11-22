@@ -271,10 +271,10 @@ namespace MOSUtilityMod.UI
             }
 
             _failed = true;
-            Plugin.Log.Warn("MatchPanelView failed to parse; panel disabled");
+            ModLog.Warn("MatchPanelView failed to parse; panel disabled");
             if (e != null)
             {
-                Plugin.Log.Debug(e);
+                ModLog.Debug(e);
             }
         }
 
@@ -324,7 +324,7 @@ namespace MOSUtilityMod.UI
             if (!_loggedFirstMap && count > 0 && maps[0] != null)
             {
                 _loggedFirstMap = true;
-                Plugin.Log.Debug($"First map parsed: SongName='{maps[0].SongName}' Category='{maps[0].Category}'");
+                ModLog.Debug($"First map parsed: SongName='{maps[0].SongName}' Category='{maps[0].Category}'");
             }
 
             IsCompact = count > MaxDefaultRows;
