@@ -9,7 +9,7 @@
     <PluginId>MOSUtilityMod</PluginId>
     <PluginName>MOS Utility Mod</PluginName>
     <Authors>Hawk</Authors>
-    <Version>0.1.5</Version>
+    <Version>0.1.6</Version>
     <Description>Read-only panel showing the map pool and live pick/ban state of the current TournamentAssistant match.</Description>
   </PropertyGroup>
 </Project>
