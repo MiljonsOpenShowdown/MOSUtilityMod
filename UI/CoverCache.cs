@@ -11,7 +11,11 @@ namespace MOSUtilityMod.UI
     /// </summary>
     internal sealed class CoverCache : IDisposable
     {
+        private const float AspectTolerance = 0.001f;
+
         private readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>();
+        private readonly Dictionary<string, Sprite> _crops = new Dictionary<string, Sprite>(); // one per url: the last aspect asked for
+        private readonly Dictionary<string, float> _cropAspects = new Dictionary<string, float>(); // that aspect (the crop's own is pixel-rounded)
         private readonly Dictionary<string, List<Action<Sprite>>> _pending = new Dictionary<string, List<Action<Sprite>>>();
         private readonly List<UnityWebRequest> _requests = new List<UnityWebRequest>();
         private bool _disposed;
@@ -106,6 +110,37 @@ namespace MOSUtilityMod.UI
             }
         }
 
+        /// <summary>
+        /// <paramref name="cover"/> (a sprite from <see cref="Get"/> for <paramref name="url"/>) centre-cropped to
+        /// <paramref name="aspect"/> (width / height), sharing the cover's texture. One crop per url is kept: asking for
+        /// another aspect (the flow grid's cell size changed) destroys the previous crop, so crops stay bounded by the
+        /// number of covers. All chips showing a url use the same cell aspect and are re-shown together, so none keeps a
+        /// destroyed crop on screen.
+        /// </summary>
+        public Sprite Crop(string url, Sprite cover, float aspect)
+        {
+            if (_crops.TryGetValue(url, out var crop) && crop != null)
+            {
+                if (Mathf.Abs(_cropAspects[url] - aspect) < AspectTolerance * aspect)
+                {
+                    return crop;
+                }
+
+                UnityEngine.Object.Destroy(crop);
+            }
+
+            var texture = cover.texture;
+            float width = texture.width;
+            float height = texture.height;
+            var rect = width / height > aspect
+                ? new Rect(Mathf.Round((width - height * aspect) / 2f), 0f, Mathf.Round(height * aspect), height)
+                : new Rect(0f, Mathf.Round((height - width / aspect) / 2f), width, Mathf.Round(width / aspect));
+            crop = Sprite.Create(texture, rect, new Vector2(0.5f, 0.5f), 100f);
+            _crops[url] = crop;
+            _cropAspects[url] = aspect;
+            return crop;
+        }
+
         public void Dispose()
         {
             _disposed = true;
@@ -116,6 +151,16 @@ namespace MOSUtilityMod.UI
 
             _requests.Clear();
             _pending.Clear();
+            foreach (var crop in _crops.Values)
+            {
+                if (crop != null)
+                {
+                    UnityEngine.Object.Destroy(crop); // shares its cover's texture, destroyed below
+                }
+            }
+
+            _crops.Clear();
+            _cropAspects.Clear();
             foreach (var sprite in _sprites.Values)
             {
                 if (sprite != null)

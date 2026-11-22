@@ -28,12 +28,37 @@
         <text id="best-of" text="" font-size="3.5" color="#8c8c8c" align="Right" rich-text="false" word-wrapping="false"/>
       </horizontal>
 
+      <!-- Pick & ban flow: part of the header, so it stays while the notice box replaces the pool. The label keeps its width,
+           the caption takes the rest (both set in MatchPanelView.InitFlow). One pooled chip per step; the grid's column count,
+           cell size and spacing are set in code per snapshot (equal-width chips sharing the width, wrapping left-aligned). -->
+      <vertical id="flow" spacing="0.8"
+                child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
+        <horizontal child-align="MiddleLeft" spacing="2"
+                    child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
+          <text id="flow-label" text="" font-size="2.6" color="#6b6b6b" align="Left" rich-text="true" word-wrapping="false"/>
+          <text id="flow-caption" text="" font-size="3.4" color="#f2f2f2" align="Right" rich-text="true" word-wrapping="false" overflow-mode="Ellipsis"/>
+        </horizontal>
+        <grid id="flow-grid" child-align="UpperLeft">
+          <macro.for-each items="flow-chips">
+            <horizontal id="flow-chip" child-align="MiddleCenter"
+                        child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="true">
+              <text id="flow-chip-text" text="" font-size="3" align="Center" bold="true" rich-text="true" word-wrapping="false"/>
+            </horizontal>
+          </macro.for-each>
+        </grid>
+      </vertical>
+
       <!-- The one map card template (pooled). One column: <= 9 maps; the cards are moved into compact-grid for 10+. -->
       <vertical id="default-list" spacing="1.1"
                 child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
         <macro.for-each items="default-rows">
-          <horizontal id="map-row" bg="round-rect-panel" pref-height="11.5" spacing="1.6" pad-right="1" child-align="MiddleLeft"
+          <!-- Chips (category, status) are sized to their text in code (padding added to the preferred width): each sits in a
+               full-width wrapper that does not expand it and aligns it right, so the texts around it keep the full column width
+               (and their Ellipsis). Nothing in the two right-hand columns may expand in height (see MapRow.InitChips). The
+               status column keeps its width when an open map hides its chip. -->
+          <horizontal id="map-row" bg="round-rect-panel" pref-height="11.5" spacing="1.6" pad-right="2" child-align="MiddleLeft"
                       child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
+            <!-- Invisible spacer: the accent bar is a fill behind the row's content (MapRow.InitAccent); its width is the bar's. -->
             <image id="map-accent" pref-width="0.9" pref-height="11.5"/>
             <image id="map-cover" pref-width="8.6" pref-height="8.6" preserve-aspect="true"/>
             <vertical id="map-text" pref-width="30" spacing="0" child-align="MiddleLeft"
@@ -44,18 +69,24 @@
             <vertical pref-width="16.2" spacing="0.5" child-align="MiddleRight"
                       child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
               <text id="map-difficulty" text="" font-size="3" color="#bdbdbd" align="Right" rich-text="false" word-wrapping="false"/>
-              <horizontal id="map-chip" pref-height="4.6"
-                          child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="true">
-                <text id="map-chip-text" text="" font-size="3" color="#ff6730" align="Right" bold="true" rich-text="false" word-wrapping="false"/>
+              <horizontal id="map-chip-wrap" child-align="MiddleRight"
+                          child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
+                <horizontal id="map-chip" pref-height="3.8" child-align="MiddleCenter"
+                            child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
+                  <text id="map-chip-text" text="" font-size="3.2" color="#0a0a0a" align="Center" bold="true" rich-text="true" word-wrapping="false"/>
+                </horizontal>
               </horizontal>
             </vertical>
-            <vertical pref-width="17" spacing="0.5" child-align="MiddleCenter"
+            <vertical pref-width="17" spacing="0.5" child-align="MiddleRight"
                       child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="false">
-              <horizontal id="map-badge" pref-height="4.6"
-                          child-control-width="true" child-expand-width="true" child-control-height="true" child-expand-height="true">
-                <text id="map-badge-text" text="" font-size="2.9" align="Center" bold="true" rich-text="false" word-wrapping="false"/>
+              <horizontal id="map-badge-wrap" child-align="MiddleRight"
+                          child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
+                <horizontal id="map-badge" pref-height="4.4" child-align="MiddleCenter"
+                            child-control-width="true" child-expand-width="false" child-control-height="true" child-expand-height="false">
+                  <text id="map-badge-text" text="" font-size="3.6" align="Center" bold="true" rich-text="true" word-wrapping="false"/>
+                </horizontal>
               </horizontal>
-              <text id="map-by" text="" font-size="2.6" color="#a6a6a6" align="Center" rich-text="false" word-wrapping="false" overflow-mode="Ellipsis"/>
+              <text id="map-by" text="" font-size="2.6" color="#a6a6a6" align="Right" rich-text="false" word-wrapping="false" overflow-mode="Ellipsis"/>
             </vertical>
           </horizontal>
         </macro.for-each>

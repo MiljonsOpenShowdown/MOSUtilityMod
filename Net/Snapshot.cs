@@ -24,6 +24,7 @@ namespace MOSUtilityMod.Net
         public string CoverUrl;
         public MapState State;
         public string ByPlayerName;
+        public bool Playing; // the map the flow is waiting on to be played
     }
 
     internal sealed class MatchInfo
@@ -67,6 +68,54 @@ namespace MOSUtilityMod.Net
             RemainingMs - (Stopwatch.GetTimestamp() - ReceivedTicks) * 1000.0 / Stopwatch.Frequency;
     }
 
+    internal enum FlowStepKind
+    {
+        Pick,
+        Ban,
+        Tiebreaker,
+    }
+
+    internal enum FlowStepStatus
+    {
+        Future,
+        Done,
+        Skipped,
+    }
+
+    internal sealed class FlowStep
+    {
+        public FlowStepKind Kind;
+        public int? Slot; // 1 or 2; null for the tiebreaker (or anything else the server sent)
+        public FlowStepStatus Status;
+        public bool Current;
+        public string CoverUrl; // the picked / banned / tiebreaker map's cover; null for future and skipped steps
+    }
+
+    internal enum FlowTurnKind
+    {
+        Step,
+        Tiebreaker,
+        Play,
+        Done,
+    }
+
+    /// <summary>Whose turn it is. Ban, Slot and PlayerName are only set for <see cref="FlowTurnKind.Step"/>, SongName only for Play.</summary>
+    internal sealed class FlowTurn
+    {
+        public FlowTurnKind Kind;
+        public bool Ban; // false: pick
+        public int? Slot;
+        public string PlayerName;
+        public string SongName;
+    }
+
+    /// <summary>The pick &amp; ban order. Only set when the server sent at least one known step.</summary>
+    internal sealed class FlowInfo
+    {
+        public List<FlowStep> Steps;
+        public FlowTurn Turn; // null when missing or unknown
+    }
+
     /// <summary>One server "state" message. Parsed tolerantly: unknown fields ignored, missing fields become null.</summary>
     internal sealed class Snapshot
     {
@@ -76,6 +125,7 @@ namespace MOSUtilityMod.Net
         public MatchInfo Match;
         public TimeoutInfo Timeout; // null when no timeout is running
         public StartingInfo Starting; // null when no map is about to start
+        public FlowInfo Flow; // null when there is no flow, or it has no (known) steps
 
         /// <summary>Returns null for anything that is not a well-formed "state" message.</summary>
         public static Snapshot TryParse(string json)
@@ -108,6 +158,7 @@ namespace MOSUtilityMod.Net
                                 CoverUrl = Str(map["coverURL"]),
                                 State = State(Str(map["state"])),
                                 ByPlayerName = Str(map["byPlayerName"]),
+                                Playing = map["playing"] != null && map["playing"].Type == JTokenType.Boolean && (bool)map["playing"],
                             });
                         }
                     }
@@ -186,7 +237,96 @@ namespace MOSUtilityMod.Net
                 }
             }
 
+            if (root["flow"] is JObject flow)
+            {
+                snapshot.Flow = ParseFlow(flow);
+            }
+
             return snapshot;
+        }
+
+        private static FlowInfo ParseFlow(JObject flow)
+        {
+            var steps = new List<FlowStep>();
+            if (flow["steps"] is JArray array)
+            {
+                foreach (var token in array)
+                {
+                    if (!(token is JObject step) || !(StepKind(Str(step["kind"])) is FlowStepKind kind))
+                    {
+                        continue;
+                    }
+
+                    steps.Add(new FlowStep
+                    {
+                        Kind = kind,
+                        Slot = Slot(step["slot"]),
+                        Status = StepStatus(Str(step["status"])),
+                        Current = step["current"] != null && step["current"].Type == JTokenType.Boolean && (bool)step["current"],
+                        CoverUrl = Str(step["coverURL"]),
+                    });
+                }
+            }
+
+            if (steps.Count == 0)
+            {
+                return null;
+            }
+
+            return new FlowInfo { Steps = steps, Turn = flow["turn"] is JObject turn ? ParseTurn(turn) : null };
+        }
+
+        private static FlowTurn ParseTurn(JObject turn)
+        {
+            switch (Str(turn["kind"])?.ToLowerInvariant())
+            {
+                case "step":
+                    var action = Str(turn["action"])?.ToLowerInvariant();
+                    if (action != "pick" && action != "ban")
+                    {
+                        return null;
+                    }
+
+                    return new FlowTurn
+                    {
+                        Kind = FlowTurnKind.Step,
+                        Ban = action == "ban",
+                        Slot = Slot(turn["slot"]),
+                        PlayerName = Str(turn["playerName"]),
+                    };
+                case "tiebreaker": return new FlowTurn { Kind = FlowTurnKind.Tiebreaker };
+                case "play": return new FlowTurn { Kind = FlowTurnKind.Play, SongName = Str(turn["songName"]) };
+                case "done": return new FlowTurn { Kind = FlowTurnKind.Done };
+                default: return null;
+            }
+        }
+
+        private static int? Slot(JToken token)
+        {
+            var slot = Int(token);
+            return slot == 1 || slot == 2 ? slot : null;
+        }
+
+        private static FlowStepKind? StepKind(string value)
+        {
+            switch (value?.ToLowerInvariant())
+            {
+                case "pick": return FlowStepKind.Pick;
+                case "ban": return FlowStepKind.Ban;
+                case "tiebreaker": return FlowStepKind.Tiebreaker;
+                default: return null;
+            }
+        }
+
+        // Unknown statuses are drawn like a step still to come.
+        private static FlowStepStatus StepStatus(string value)
+        {
+            switch (value?.ToLowerInvariant())
+            {
+                case "done": return FlowStepStatus.Done;
+                case "skipped": return FlowStepStatus.Skipped;
+                default: return FlowStepStatus.Future;
+            }
         }
 
         private static string Str(JToken token)

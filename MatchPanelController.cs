@@ -127,6 +127,12 @@ namespace MOSUtilityMod
                 _view.FitTo(_screen.ScreenSize);
             }
 
+            // Pulses the current pick & ban step; colour only, so no refit.
+            if (_screen != null && _screen.gameObject.activeSelf)
+            {
+                _view.TickPulse();
+            }
+
             if (_view.IsFailed)
             {
                 DisablePanel();
