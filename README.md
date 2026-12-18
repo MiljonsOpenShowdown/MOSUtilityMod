@@ -1,6 +1,9 @@
 # MOSUtilityMod
 
   
+> [!CAUTION]
+> This version of the mod is open-sourced, but not actively worked on.
+  
 > [!WARNING]
 > The MOS Utility Mod was developed with help from Claude's Opus 5.5 Model.  
 > All inputs from the model was reviewed, tested and bug-fixed if needed.
